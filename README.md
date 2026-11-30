@@ -69,6 +69,7 @@ Options:
 
 `extract` mirrors the content tree under `--out`. Each extracted file – a **dataset** – is keyed by field name, so a page's `blocks` and `layout` fields stay together in one file:
 
+<!-- oxfmt-ignore -->
 ```jsonc
 // content-fields/3_projects/stube-umlauts/project.en.json
 {
@@ -99,6 +100,7 @@ Run `inject --dry-run` to preview which files and fields would change.
 
 By default `extract` only pulls `blocks`/`layout`. Pass `--all` to dump **every** field – text, YAML `structure`/`object`, dates – into one JSON per content file:
 
+<!-- oxfmt-ignore -->
 ```jsonc
 // content-fields/3_projects/stube-umlauts/project.en.json
 {

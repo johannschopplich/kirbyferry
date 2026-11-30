@@ -38,8 +38,7 @@ describe('content tree round-trip', () => {
     expect(results.length).toBeGreaterThan(0)
 
     const injectResults = await injectFields(root, { out })
-    for (const result of injectResults)
-      expect(result.hasChanged, result.target).toBe(false)
+    for (const result of injectResults) expect(result.hasChanged, result.target).toBe(false)
 
     for await (const entry of fsp.glob('**/*.txt', { cwd: contentFixture }))
       await expectFileUnchanged(entry)
@@ -47,13 +46,15 @@ describe('content tree round-trip', () => {
 
   it('extracts only blocks and layout fields, ignoring YAML structures, scalars, and non-block files', async () => {
     const { results } = await extractFields(root, { out })
-    const fieldsBySource = new Map(results.map(result => [result.source, result.fields]))
+    const fieldsBySource = new Map(results.map((result) => [result.source, result.fields]))
 
     expect(fieldsBySource.get('site.en.txt')).toEqual(['Intro'])
     expect(fieldsBySource.get(path.join('1_home', 'home.en.txt'))).toEqual(['Body'])
     expect(fieldsBySource.get(articlePath)).toEqual(['Text'])
     // The image sidecar holds no blocks, so it produces no dataset at all.
-    expect(fieldsBySource.has(path.join('2_blog', '1_lorem-ipsum-dolor', 'lorem.png.en.txt'))).toBe(false)
+    expect(fieldsBySource.has(path.join('2_blog', '1_lorem-ipsum-dolor', 'lorem.png.en.txt'))).toBe(
+      false,
+    )
   })
 
   it('rewrites one language, leaving the other translation byte-for-byte', async () => {
@@ -68,7 +69,7 @@ describe('content tree round-trip', () => {
       out,
       langs: ['en'],
     })
-    const articleResult = injectResults.find(result => result.target === articlePath)
+    const articleResult = injectResults.find((result) => result.target === articlePath)
     expect(articleResult?.hasChanged).toBe(true)
 
     const rewrittenArticle = await fsp.readFile(path.join(root, articlePath), 'utf-8')

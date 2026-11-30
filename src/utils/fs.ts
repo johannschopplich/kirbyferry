@@ -9,8 +9,7 @@ import { matchesFilter, parseFilename } from './tree.ts'
 export async function isDirectory(target: string): Promise<boolean> {
   try {
     return (await fsp.stat(target)).isDirectory()
-  }
-  catch {
+  } catch {
     return false
   }
 }
@@ -19,8 +18,7 @@ export async function fileExists(target: string): Promise<boolean> {
   try {
     await fsp.access(target)
     return true
-  }
-  catch {
+  } catch {
     return false
   }
 }
@@ -29,21 +27,18 @@ export async function fileExists(target: string): Promise<boolean> {
 export async function findFiles(
   root: string,
   extension: string,
-  filter: { langs?: string[], templates?: string[] } = {},
+  filter: { langs?: string[]; templates?: string[] } = {},
 ): Promise<TreeFile[]> {
   const { langs, templates } = filter
   const files: TreeFile[] = []
 
   for await (const entry of fsp.glob(`**/*${extension}`, { cwd: root, withFileTypes: true })) {
-    if (!entry.isFile())
-      continue
+    if (!entry.isFile()) continue
 
     const { template, lang } = parseFilename(entry.name)
 
-    if (!matchesFilter(templates, template))
-      continue
-    if (langs && (!lang || !matchesFilter(langs, lang)))
-      continue
+    if (!matchesFilter(templates, template)) continue
+    if (langs && (!lang || !matchesFilter(langs, lang))) continue
 
     files.push({
       path: path.join(entry.parentPath, entry.name),
@@ -63,15 +58,13 @@ export async function resolveContentRoot(
 ): Promise<string> {
   if (contentDir) {
     const resolvedPath = path.resolve(cwd, contentDir)
-    if (!(await isDirectory(resolvedPath)))
-      throw new CliError(`Not a directory: ${resolvedPath}`)
+    if (!(await isDirectory(resolvedPath))) throw new CliError(`Not a directory: ${resolvedPath}`)
     return resolvedPath
   }
 
   for (const candidate of CONTENT_ROOT_CANDIDATES) {
     const resolvedPath = path.resolve(cwd, candidate)
-    if (await isDirectory(resolvedPath))
-      return resolvedPath
+    if (await isDirectory(resolvedPath)) return resolvedPath
   }
 
   throw new CliError(

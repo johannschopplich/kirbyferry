@@ -18,16 +18,16 @@ Kirby stores `blocks` and `layout` fields as a single line of minified JSON – 
 
 ## When to Use
 
-| I want to… | Run |
-| --- | --- |
-| Make `blocks`/`layout` JSON readable and editable | `extract` |
-| Dump the whole content tree, not just blocks/layout | `extract --all` |
-| Write my edited JSON back into content | `inject` |
-| Translate one language, then write it back | `extract --lang de` … `inject --lang de` |
-| Preview what `inject` would change | `inject --dry-run` |
-| Narrow the scope to certain fields or templates | `--field`, `--template` |
-| Skip risky fields like `uuid`/`sort` | `--ignore uuid,sort` |
-| Drop extracted files whose page was renamed or deleted | `extract --clean` |
+| I want to…                                             | Run                                      |
+| ------------------------------------------------------ | ---------------------------------------- |
+| Make `blocks`/`layout` JSON readable and editable      | `extract`                                |
+| Dump the whole content tree, not just blocks/layout    | `extract --all`                          |
+| Write my edited JSON back into content                 | `inject`                                 |
+| Translate one language, then write it back             | `extract --lang de` … `inject --lang de` |
+| Preview what `inject` would change                     | `inject --dry-run`                       |
+| Narrow the scope to certain fields or templates        | `--field`, `--template`                  |
+| Skip risky fields like `uuid`/`sort`                   | `--ignore uuid,sort`                     |
+| Drop extracted files whose page was renamed or deleted | `extract --clean`                        |
 
 ## Installation
 
@@ -124,7 +124,7 @@ By default `extract` only pulls `blocks`/`layout`. Pass `--all` to dump **every*
 
 **`blocks`/`layout` round-trip exactly.** Detected by shape, decoded to real JSON, written back in Kirby's default single-line form. Content stored pretty-printed, e.g. by a field with `pretty: true`, is collapsed to a single line on inject – edited or not.
 
-**Every other field is preserved, not parsed.** With `--all`, it is written back verbatim as its raw string. An untouched field is always safe; one you *edit* is not validated, so broken YAML only surfaces when Kirby reads it.
+**Every other field is preserved, not parsed.** With `--all`, it is written back verbatim as its raw string. An untouched field is always safe; one you _edit_ is not validated, so broken YAML only surfaces when Kirby reads it.
 
 `inject` is all-or-nothing: it checks every dataset and its content file first and writes nothing if any check fails. `extract` overwrites its datasets, edits not yet injected included.
 
@@ -139,7 +139,7 @@ import { extractFields, injectFields, resolveContentRoot } from 'kirbyferry'
 const contentRoot = await resolveContentRoot() // auto-detect, or pass a path
 const extractReport = await extractFields(contentRoot, {
   out: 'content-fields',
-  langs: ['de']
+  langs: ['de'],
 })
 const injectResults = await injectFields(contentRoot, { out: 'content-fields', dryRun: true })
 ```

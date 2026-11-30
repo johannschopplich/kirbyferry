@@ -15,7 +15,9 @@ describe('kirbyferry CLI as a child process', () => {
   it('exits with a failure status for a content root that does not exist', async () => {
     const directory = createDirectory()
 
-    const { stdout, stderr, exitCode } = await runCliProcess(['extract', 'missing'], { cwd: directory })
+    const { stdout, stderr, exitCode } = await runCliProcess(['extract', 'missing'], {
+      cwd: directory,
+    })
 
     expect(exitCode).toBe(1)
     expect(stdout).toBe('')

@@ -1,9 +1,4 @@
-import type {
-  ContentBlock,
-  LayoutRow,
-  RawField,
-  StructuredField,
-} from './types.ts'
+import type { ContentBlock, LayoutRow, RawField, StructuredField } from './types.ts'
 import { isObject } from './utils/json.ts'
 
 /** Mirrors Kirby's own `Txt` field divider. */
@@ -48,12 +43,10 @@ export function decodeFields(content: string): RawField[] {
 
   for (const chunk of content.split(FIELD_SEPARATOR)) {
     const colonIndex = chunk.indexOf(':')
-    if (colonIndex === -1)
-      continue
+    if (colonIndex === -1) continue
 
     const name = chunk.slice(0, colonIndex).trim()
-    if (!name)
-      continue
+    if (!name) continue
 
     const value = trimKirby(chunk.slice(colonIndex + 1)).replace(ESCAPED_DIVIDER, '----')
     fields.push({ name, value })
@@ -67,19 +60,16 @@ export function decodeFields(content: string): RawField[] {
  * for YAML structures, scalars, and empty arrays – none safe to re-encode as JSON.
  */
 export function parseStructuredField(field: RawField): StructuredField | undefined {
-  if (!field.value.startsWith('['))
-    return undefined
+  if (!field.value.startsWith('[')) return undefined
 
   let parsedValue: unknown
   try {
     parsedValue = JSON.parse(field.value)
-  }
-  catch {
+  } catch {
     return undefined
   }
 
-  if (!Array.isArray(parsedValue) || parsedValue.length === 0)
-    return undefined
+  if (!Array.isArray(parsedValue) || parsedValue.length === 0) return undefined
 
   if (parsedValue.every(isLayoutRow))
     return { name: field.name, type: 'layout', value: parsedValue as LayoutRow[] }
@@ -97,13 +87,16 @@ export function parseStructuredField(field: RawField): StructuredField | undefin
  * can never be rewritten.
  */
 export function replaceField(content: string, name: string, value: string): string | undefined {
-  if (!name)
-    return undefined
+  if (!name) return undefined
 
   let chunkStart = 0
 
   for (const separator of content.matchAll(FIELD_SEPARATOR)) {
-    const rewrittenChunk = replaceChunkValue(content.slice(chunkStart, separator.index), name, value)
+    const rewrittenChunk = replaceChunkValue(
+      content.slice(chunkStart, separator.index),
+      name,
+      value,
+    )
     if (rewrittenChunk !== undefined)
       return content.slice(0, chunkStart) + rewrittenChunk + content.slice(separator.index)
 
@@ -111,9 +104,7 @@ export function replaceField(content: string, name: string, value: string): stri
   }
 
   const rewrittenChunk = replaceChunkValue(content.slice(chunkStart), name, value)
-  return rewrittenChunk === undefined
-    ? undefined
-    : content.slice(0, chunkStart) + rewrittenChunk
+  return rewrittenChunk === undefined ? undefined : content.slice(0, chunkStart) + rewrittenChunk
 }
 
 /**
@@ -125,22 +116,17 @@ export function replaceField(content: string, name: string, value: string): stri
  */
 function replaceChunkValue(chunk: string, name: string, value: string): string | undefined {
   const colonIndex = chunk.indexOf(':')
-  if (colonIndex === -1 || chunk.slice(0, colonIndex).trim() !== name)
-    return undefined
+  if (colonIndex === -1 || chunk.slice(0, colonIndex).trim() !== name) return undefined
 
   // Keep the terminator (from its first line break onward) but drop horizontal
   // whitespace on the value's own line, so a hand-edited `Key: value   ` and a
   // multi-line field both normalize the way Kirby's trim-on-encode would.
   const trailingWhitespace = /\s*$/.exec(chunk.slice(colonIndex + 1))![0]
   const lineBreak = LINE_BREAK.exec(trailingWhitespace)
-  const terminator = lineBreak
-    ? trailingWhitespace.slice(lineBreak.index)
-    : ''
+  const terminator = lineBreak ? trailingWhitespace.slice(lineBreak.index) : ''
 
   const escapedValue = trimKirby(value).replace(UNESCAPED_DIVIDER, '\\----')
-  const framing = LINE_BREAK.test(escapedValue)
-    ? '\n\n'
-    : ' '
+  const framing = LINE_BREAK.test(escapedValue) ? '\n\n' : ' '
   return `${chunk.slice(0, colonIndex + 1)}${framing}${escapedValue}${terminator}`
 }
 
@@ -157,11 +143,15 @@ export function encodeFieldValue(value: unknown): string {
 }
 
 export function isStructuredFieldValue(value: unknown): value is ContentBlock[] | LayoutRow[] {
-  return Array.isArray(value)
-    && (value.length === 0 || value.every(isLayoutRow) || value.every(isContentBlock))
+  return (
+    Array.isArray(value) &&
+    (value.length === 0 || value.every(isLayoutRow) || value.every(isContentBlock))
+  )
 }
 
-export function isWritableFieldValue(value: unknown): value is string | ContentBlock[] | LayoutRow[] {
+export function isWritableFieldValue(
+  value: unknown,
+): value is string | ContentBlock[] | LayoutRow[] {
   return typeof value === 'string' || isStructuredFieldValue(value)
 }
 
@@ -170,5 +160,7 @@ function isLayoutRow(item: unknown): boolean {
 }
 
 function isContentBlock(item: unknown): boolean {
-  return isObject(item) && typeof item.type === 'string' && 'content' in item && !('columns' in item)
+  return (
+    isObject(item) && typeof item.type === 'string' && 'content' in item && !('columns' in item)
+  )
 }

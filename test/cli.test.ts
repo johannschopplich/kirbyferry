@@ -21,12 +21,9 @@ describe('kirbyferry CLI', () => {
     it('extracts only structured fields into a mirrored dataset', async () => {
       const directory = createDirectory({ 'content/1_home/home.en.txt': PAGE })
 
-      const { stderr, exitCode } = await runCli([
-        'extract',
-        'content',
-        '--out',
-        'fields',
-      ], { cwd: directory })
+      const { stderr, exitCode } = await runCli(['extract', 'content', '--out', 'fields'], {
+        cwd: directory,
+      })
 
       const dataset = JSON.parse(
         await fsp.readFile(path.join(directory, 'fields', '1_home', 'home.en.json'), 'utf-8'),
@@ -44,7 +41,9 @@ describe('kirbyferry CLI', () => {
       const { exitCode } = await runCli(['extract', 'content', '--clean'], { cwd: directory })
 
       expect(exitCode).toBe(0)
-      await expect(fsp.access(path.join(directory, 'content-fields', '1_home', 'home.en.json'))).resolves.toBeUndefined()
+      await expect(
+        fsp.access(path.join(directory, 'content-fields', '1_home', 'home.en.json')),
+      ).resolves.toBeUndefined()
     })
 
     it('names the working directory as . in the success line', async () => {
@@ -61,16 +60,14 @@ describe('kirbyferry CLI', () => {
         'site/composer.json': '{}',
       })
 
-      const { stderr } = await runCli([
-        'extract',
-        'site/content',
-        '--out',
-        'site',
-        '--clean',
-      ], { cwd: directory })
+      const { stderr } = await runCli(['extract', 'site/content', '--out', 'site', '--clean'], {
+        cwd: directory,
+      })
 
       expect(stderr).toContain('Refusing --clean')
-      await expect(fsp.access(path.join(directory, 'site', 'composer.json'))).resolves.toBeUndefined()
+      await expect(
+        fsp.access(path.join(directory, 'site', 'composer.json')),
+      ).resolves.toBeUndefined()
     })
 
     it('refuses --clean when --out is the working directory', async () => {
@@ -79,18 +76,14 @@ describe('kirbyferry CLI', () => {
         'tools/package.json': '{}',
       })
 
-      const { stderr } = await runCli([
-        'extract',
-        '../content',
-        '--out',
-        '.',
-        '--clean',
-      ], {
+      const { stderr } = await runCli(['extract', '../content', '--out', '.', '--clean'], {
         cwd: path.join(directory, 'tools'),
       })
 
       expect(stderr).toContain('Refusing --clean')
-      await expect(fsp.access(path.join(directory, 'tools', 'package.json'))).resolves.toBeUndefined()
+      await expect(
+        fsp.access(path.join(directory, 'tools', 'package.json')),
+      ).resolves.toBeUndefined()
     })
   })
 
@@ -110,9 +103,14 @@ describe('kirbyferry CLI', () => {
         }),
       })
 
-      const { stderr, exitCode } = await runCli(['inject', 'content', '--out', 'fields'], { cwd: directory })
+      const { stderr, exitCode } = await runCli(['inject', 'content', '--out', 'fields'], {
+        cwd: directory,
+      })
 
-      const content = await fsp.readFile(path.join(directory, 'content', '1_home', 'home.en.txt'), 'utf-8')
+      const content = await fsp.readFile(
+        path.join(directory, 'content', '1_home', 'home.en.txt'),
+        'utf-8',
+      )
 
       expect(exitCode).toBe(0)
       expect(stderr).toContain('Injected')

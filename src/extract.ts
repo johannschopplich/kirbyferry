@@ -1,4 +1,10 @@
-import type { ExtractOptions, ExtractReport, ExtractResult, FieldMap, FilterOptions } from './types.ts'
+import type {
+  ExtractOptions,
+  ExtractReport,
+  ExtractResult,
+  FieldMap,
+  FilterOptions,
+} from './types.ts'
 import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import process from 'node:process'
@@ -17,14 +23,21 @@ export async function extractFields(
   contentRoot: string,
   options: ExtractOptions = {},
 ): Promise<ExtractReport> {
-  const { out = DEFAULT_OUT_DIR, langs, fields, ignore, templates, all = false, clean = false } = options
+  const {
+    out = DEFAULT_OUT_DIR,
+    langs,
+    fields,
+    ignore,
+    templates,
+    all = false,
+    clean = false,
+  } = options
   const outDir = path.resolve(out)
 
-  if (clean && [
-    process.cwd(),
-    contentRoot,
-  ].some(dir => isWithin(path.resolve(dir), outDir))) {
-    throw new CliError(`Refusing --clean: ${outDir} holds the working directory or the content root – give --out a directory of its own`)
+  if (clean && [process.cwd(), contentRoot].some((dir) => isWithin(path.resolve(dir), outDir))) {
+    throw new CliError(
+      `Refusing --clean: ${outDir} holds the working directory or the content root – give --out a directory of its own`,
+    )
   }
 
   const results: ExtractResult[] = []
@@ -34,20 +47,17 @@ export async function extractFields(
     const fieldMap: FieldMap = {}
 
     for (const rawField of decodeFields(content)) {
-      if (!matchesFilter(fields, rawField.name) || isExcluded(ignore, rawField.name))
-        continue
+      if (!matchesFilter(fields, rawField.name) || isExcluded(ignore, rawField.name)) continue
 
       const field = parseStructuredField(rawField)
-      if (field)
-        fieldMap[field.name] = field.value
+      if (field) fieldMap[field.name] = field.value
       else if (all)
         // A duplicate key collapses last-wins, mirroring Kirby's own decode.
         fieldMap[rawField.name] = rawField.value
     }
 
     const fieldNames = Object.keys(fieldMap)
-    if (fieldNames.length === 0)
-      continue
+    if (fieldNames.length === 0) continue
 
     const datasetPath = path.join(file.folder, contentFilename(file, '.json'))
     const outputPath = path.join(outDir, datasetPath)
@@ -79,15 +89,13 @@ async function removeStaleDatasets(
   contentRoot: string,
   { langs, templates }: FilterOptions,
 ): Promise<string[]> {
-  if (!(await isDirectory(outDir)))
-    return []
+  if (!(await isDirectory(outDir))) return []
 
   const cleanedDatasets: string[] = []
 
   for (const file of await findFiles(outDir, '.json', { langs, templates })) {
     const sourcePath = path.join(contentRoot, file.folder, contentFilename(file, '.txt'))
-    if (await fileExists(sourcePath))
-      continue
+    if (await fileExists(sourcePath)) continue
 
     await fsp.rm(file.path)
     cleanedDatasets.push(path.join(file.folder, contentFilename(file, '.json')))
@@ -98,5 +106,9 @@ async function removeStaleDatasets(
 
 function isWithin(target: string, directory: string): boolean {
   const relativePath = path.relative(directory, target)
-  return relativePath !== '..' && !relativePath.startsWith(`..${path.sep}`) && !path.isAbsolute(relativePath)
+  return (
+    relativePath !== '..' &&
+    !relativePath.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relativePath)
+  )
 }

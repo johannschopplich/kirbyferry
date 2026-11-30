@@ -3,7 +3,13 @@ import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import { CliError } from 'utilful/cli'
 import { DEFAULT_OUT_DIR } from './defaults.ts'
-import { decodeFields, encodeFieldValue, isWritableFieldValue, replaceField, trimKirby } from './kirby.ts'
+import {
+  decodeFields,
+  encodeFieldValue,
+  isWritableFieldValue,
+  replaceField,
+  trimKirby,
+} from './kirby.ts'
 import { findFiles } from './utils/fs.ts'
 import { isObject } from './utils/json.ts'
 import { contentFilename, isExcluded, matchesFilter } from './utils/tree.ts'
@@ -20,11 +26,12 @@ export async function injectFields(
   const { out = DEFAULT_OUT_DIR, langs, fields, ignore, templates, dryRun = false } = options
   const outDir = path.resolve(out)
 
-  const isInScope = (name: string): boolean => matchesFilter(fields, name) && !isExcluded(ignore, name)
+  const isInScope = (name: string): boolean =>
+    matchesFilter(fields, name) && !isExcluded(ignore, name)
 
   // First pass: compute every replacement in memory and collect everything that
   // blocks the run. Nothing is written until the whole tree validates.
-  const pendingWrites: { contentFilePath: string, content: string, result: InjectResult }[] = []
+  const pendingWrites: { contentFilePath: string; content: string; result: InjectResult }[] = []
   const abortReasons: string[] = []
   let hasMissingTargets = false
 
@@ -34,8 +41,7 @@ export async function injectFields(
     let fieldMap: unknown
     try {
       fieldMap = JSON.parse(await fsp.readFile(file.path, 'utf-8'))
-    }
-    catch (error) {
+    } catch (error) {
       abortReasons.push(`Invalid JSON in ${datasetPath}: ${(error as Error).message}`)
       continue
     }
@@ -61,9 +67,10 @@ export async function injectFields(
     let content: string
     try {
       content = await fsp.readFile(contentFilePath, 'utf-8')
-    }
-    catch {
-      abortReasons.push(`No content file to inject into: ${path.relative(contentRoot, contentFilePath)}`)
+    } catch {
+      abortReasons.push(
+        `No content file to inject into: ${path.relative(contentRoot, contentFilePath)}`,
+      )
       hasMissingTargets = true
       continue
     }
@@ -72,8 +79,9 @@ export async function injectFields(
     // match, so a field appearing twice can't be edited unambiguously – abort.
     const originalContent = content
     const storedFields = decodeFields(originalContent)
-    const duplicateFields = findDuplicateNames(storedFields.map(field => field.name))
-      .filter(name => isInScope(name) && name in fieldMap)
+    const duplicateFields = findDuplicateNames(storedFields.map((field) => field.name)).filter(
+      (name) => isInScope(name) && name in fieldMap,
+    )
 
     if (duplicateFields.length > 0) {
       abortReasons.push(
@@ -82,20 +90,17 @@ export async function injectFields(
       continue
     }
 
-    const storedValues = new Map(storedFields.map(field => [field.name, field.value]))
+    const storedValues = new Map(storedFields.map((field) => [field.name, field.value]))
     const writtenFields: string[] = []
     const skippedFields: string[] = []
 
     for (const [name, fieldValue] of Object.entries(fieldMap)) {
-      if (!isInScope(name))
-        continue
+      if (!isInScope(name)) continue
 
-      const encodedValue = typeof fieldValue === 'string'
-        ? fieldValue
-        : encodeFieldValue(fieldValue)
+      const encodedValue =
+        typeof fieldValue === 'string' ? fieldValue : encodeFieldValue(fieldValue)
 
-      if (storedValues.get(name) === trimKirby(encodedValue))
-        continue
+      if (storedValues.get(name) === trimKirby(encodedValue)) continue
 
       const updatedContent = replaceField(content, name, encodedValue)
       if (updatedContent === undefined) {
@@ -123,32 +128,27 @@ export async function injectFields(
   // a dataset without a content file means the output tree is out of sync with
   // the content tree – either way, write nothing at all.
   if (abortReasons.length > 0) {
-    const hint = hasMissingTargets
-      ? '\nRe-run extract with --clean to drop stale datasets.'
-      : ''
+    const hint = hasMissingTargets ? '\nRe-run extract with --clean to drop stale datasets.' : ''
     throw new CliError(
-      `Nothing was injected:\n${abortReasons.map(reason => `  ${reason}`).join('\n')}${hint}`,
+      `Nothing was injected:\n${abortReasons.map((reason) => `  ${reason}`).join('\n')}${hint}`,
     )
   }
 
   for (const { contentFilePath, content, result } of pendingWrites) {
-    if (result.hasChanged && !dryRun)
-      await fsp.writeFile(contentFilePath, content)
+    if (result.hasChanged && !dryRun) await fsp.writeFile(contentFilePath, content)
   }
 
-  return pendingWrites.map(item => item.result)
+  return pendingWrites.map((item) => item.result)
 }
 
 /** Field names that collide under Kirby's own key normalization. */
 function findDuplicateNames(names: string[]): string[] {
   const counts = new Map<string, number>()
-  for (const name of names)
-    counts.set(kirbyKey(name), (counts.get(kirbyKey(name)) ?? 0) + 1)
+  for (const name of names) counts.set(kirbyKey(name), (counts.get(kirbyKey(name)) ?? 0) + 1)
 
   const duplicates = new Set<string>()
   for (const name of names) {
-    if (counts.get(kirbyKey(name))! > 1)
-      duplicates.add(name)
+    if (counts.get(kirbyKey(name))! > 1) duplicates.add(name)
   }
 
   return [...duplicates]

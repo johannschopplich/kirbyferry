@@ -40,7 +40,7 @@ Footerlinks:
 Uuid: abc123
 `
 
-async function makeWorkspace(): Promise<{ root: string, out: string }> {
+async function makeWorkspace(): Promise<{ root: string; out: string }> {
   const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'kirbyferry-content-'))
   const out = await fsp.mkdtemp(path.join(os.tmpdir(), 'kirbyferry-out-'))
   await fsp.mkdir(path.join(root, 'pages', 'home'), { recursive: true })
@@ -49,7 +49,7 @@ async function makeWorkspace(): Promise<{ root: string, out: string }> {
   return { root, out }
 }
 
-async function removeWorkspace({ root, out }: { root: string, out: string }): Promise<void> {
+async function removeWorkspace({ root, out }: { root: string; out: string }): Promise<void> {
   await fsp.rm(root, { recursive: true, force: true })
   await fsp.rm(out, { recursive: true, force: true })
 }
@@ -57,21 +57,21 @@ async function removeWorkspace({ root, out }: { root: string, out: string }): Pr
 describe('decodeFields', () => {
   it('splits fields on the ---- separator and first colon', () => {
     const fields = decodeFields(SAMPLE_PAGE)
-    const names = fields.map(field => field.name)
+    const names = fields.map((field) => field.name)
     expect(names).toEqual(['Title', 'Text', 'Footerlinks', 'Uuid'])
     expect(fields[0]!.value).toBe('Demo')
   })
 
   it('unescapes \\---- dividers like Kirby Txt::decode', () => {
     const fields = decodeFields('Notes:\n\n\\---- not a divider\nplain\n\n----\n\nUuid: x\n')
-    expect(fields.map(field => field.name)).toEqual(['Notes', 'Uuid'])
+    expect(fields.map((field) => field.name)).toEqual(['Notes', 'Uuid'])
     expect(fields[0]!.value).toBe('---- not a divider\nplain')
   })
 
   it('trims values like PHP trim, keeping a boundary NBSP that JS String.trim drops', () => {
     // ASCII space/tab/newline are stripped, but NBSP is not in PHP trim's charlist,
     // so Kirby keeps it – common in French typography and machine translation.
-    const nbsp = String.fromCharCode(0xA0)
+    const nbsp = String.fromCharCode(0xa0)
     const fields = decodeFields(`Author: \t${nbsp}Jane${nbsp} \n\n----\n\nUuid: x\n`)
     expect(fields[0]!.value).toBe(`${nbsp}Jane${nbsp}`)
   })
@@ -93,7 +93,7 @@ describe('parseStructuredField', () => {
   it.each([
     {
       kind: 'YAML structure fields',
-      field: decodeFields(SAMPLE_PAGE).find(field => field.name === 'Footerlinks')!,
+      field: decodeFields(SAMPLE_PAGE).find((field) => field.name === 'Footerlinks')!,
     },
     {
       kind: 'scalars',
@@ -124,9 +124,7 @@ describe('isStructuredFieldValue', () => {
     },
     {
       kind: 'a layout array',
-      value: [
-        { id: 'l1', columns: [] },
-      ],
+      value: [{ id: 'l1', columns: [] }],
     },
   ])('accepts $kind', ({ value }) => {
     expect(isStructuredFieldValue(value)).toBe(true)
@@ -140,15 +138,11 @@ describe('isStructuredFieldValue', () => {
     },
     {
       kind: 'an array of non-blocks',
-      value: [
-        { foo: 1 },
-      ],
+      value: [{ foo: 1 }],
     },
     {
       kind: 'a block missing its content',
-      value: [
-        { id: 'a1', type: 'text' },
-      ],
+      value: [{ id: 'a1', type: 'text' }],
     },
     {
       kind: 'a mixed blocks/layout array',
@@ -179,9 +173,7 @@ describe('isWritableFieldValue', () => {
     },
     {
       kind: 'a layout array',
-      value: [
-        { id: 'l1', columns: [] },
-      ],
+      value: [{ id: 'l1', columns: [] }],
     },
   ])('accepts $kind', ({ value }) => {
     expect(isWritableFieldValue(value)).toBe(true)
@@ -214,7 +206,9 @@ describe('encodeFieldValue', () => {
   })
 
   it('leaves slashes raw, matching Kirby json_encode', () => {
-    expect(encodeFieldValue({ url: 'https://example.com/a' })).toBe('{"url":"https://example.com/a"}')
+    expect(encodeFieldValue({ url: 'https://example.com/a' })).toBe(
+      '{"url":"https://example.com/a"}',
+    )
   })
 })
 
@@ -257,8 +251,9 @@ describe('replaceField', () => {
 
   it('preserves CRLF line endings instead of leaving the file mixed', () => {
     const crlf = 'Title: Hi\r\n----\r\nText: [{"a":1}]\r\n----\r\nUuid: x\r\n'
-    expect(replaceField(crlf, 'Text', '[{"a":2}]'))
-      .toBe('Title: Hi\r\n----\r\nText: [{"a":2}]\r\n----\r\nUuid: x\r\n')
+    expect(replaceField(crlf, 'Text', '[{"a":2}]')).toBe(
+      'Title: Hi\r\n----\r\nText: [{"a":2}]\r\n----\r\nUuid: x\r\n',
+    )
   })
 
   it('returns undefined for an absent field', () => {
@@ -277,13 +272,18 @@ describe('replaceField', () => {
   it('rewrites a value with multi-line content using blank-line framing', () => {
     const next = replaceField(SAMPLE_PAGE, 'Title', 'Line one\nLine two')!
     expect(next).toContain('Title:\n\nLine one\nLine two')
-    expect(decodeFields(next).find(field => field.name === 'Title')!.value).toBe('Line one\nLine two')
+    expect(decodeFields(next).find((field) => field.name === 'Title')!.value).toBe(
+      'Line one\nLine two',
+    )
   })
 
   it('never rewrites a look-alike line inside another field, even one appearing first', () => {
-    const content = 'Description:\n\nProse before.\nText: [1, 2]\nProse after.\n\n----\n\nText: [{"a":1}]\n'
+    const content =
+      'Description:\n\nProse before.\nText: [1, 2]\nProse after.\n\n----\n\nText: [{"a":1}]\n'
     const next = replaceField(content, 'Text', '[9]')
-    expect(next).toBe('Description:\n\nProse before.\nText: [1, 2]\nProse after.\n\n----\n\nText: [9]\n')
+    expect(next).toBe(
+      'Description:\n\nProse before.\nText: [1, 2]\nProse after.\n\n----\n\nText: [9]\n',
+    )
   })
 
   it('returns undefined when only a look-alike line exists, not the field itself', () => {
@@ -298,13 +298,13 @@ describe('replaceField', () => {
     // The divider inside the value is escaped on disk, like Kirby's Txt::encodeValue.
     expect(written).toContain('\\----')
     const fields = decodeFields(written)
-    expect(fields.map(field => field.name)).toEqual(['Notes', 'Uuid'])
-    expect(fields.find(field => field.name === 'Notes')!.value).toBe('before\n----\nafter')
+    expect(fields.map((field) => field.name)).toEqual(['Notes', 'Uuid'])
+    expect(fields.find((field) => field.name === 'Notes')!.value).toBe('before\n----\nafter')
   })
 })
 
 describe('extractFields', () => {
-  let workspace: { root: string, out: string }
+  let workspace: { root: string; out: string }
 
   beforeEach(async () => {
     workspace = await makeWorkspace()
@@ -372,10 +372,10 @@ describe('extractFields', () => {
         langs: ['de'],
         clean: true,
       })
-      expect(cleanedDatasets).toEqual([
-        path.join('pages', 'home', 'project.de.json'),
-      ])
-      await expect(fsp.access(path.join(out, 'pages', 'home', 'project.en.json'))).resolves.toBeUndefined()
+      expect(cleanedDatasets).toEqual([path.join('pages', 'home', 'project.de.json')])
+      await expect(
+        fsp.access(path.join(out, 'pages', 'home', 'project.en.json')),
+      ).resolves.toBeUndefined()
     })
 
     it('keeps a live page dataset, whatever flags produced it', async () => {
@@ -399,7 +399,7 @@ describe('extractFields', () => {
 })
 
 describe('injectFields', () => {
-  let workspace: { root: string, out: string }
+  let workspace: { root: string; out: string }
 
   beforeEach(async () => {
     workspace = await makeWorkspace()
@@ -423,7 +423,10 @@ describe('injectFields', () => {
     expect(results[0]!.hasChanged).toBe(true)
     expect(results[0]!.fields).toEqual(['Text'])
 
-    const updatedContent = await fsp.readFile(path.join(root, 'pages', 'home', 'project.en.txt'), 'utf-8')
+    const updatedContent = await fsp.readFile(
+      path.join(root, 'pages', 'home', 'project.en.txt'),
+      'utf-8',
+    )
     expect(updatedContent).toContain('<p>Edited</p>')
     expect(updatedContent).toContain('Title: Demo')
     expect(updatedContent).toContain('Footerlinks:')
@@ -447,7 +450,10 @@ describe('injectFields', () => {
     })
     expect(results[0]!.hasChanged).toBe(true)
 
-    const untouchedContent = await fsp.readFile(path.join(root, 'pages', 'home', 'project.en.txt'), 'utf-8')
+    const untouchedContent = await fsp.readFile(
+      path.join(root, 'pages', 'home', 'project.en.txt'),
+      'utf-8',
+    )
     expect(untouchedContent).not.toContain('<p>Edited</p>')
   })
 
@@ -455,16 +461,19 @@ describe('injectFields', () => {
     const { root, out } = workspace
     const jsonPath = path.join(out, 'pages', 'home', 'project.en.json')
     await fsp.mkdir(path.dirname(jsonPath), { recursive: true })
-    await fsp.writeFile(jsonPath, JSON.stringify({
-      text: [
-        {
-          id: 'a1',
-          type: 'text',
-          content: { text: '<p>Edited</p>' },
-          isHidden: false,
-        },
-      ],
-    }))
+    await fsp.writeFile(
+      jsonPath,
+      JSON.stringify({
+        text: [
+          {
+            id: 'a1',
+            type: 'text',
+            content: { text: '<p>Edited</p>' },
+            isHidden: false,
+          },
+        ],
+      }),
+    )
 
     const results = await injectFields(root, {
       out,
@@ -487,7 +496,10 @@ describe('injectFields', () => {
     })
     expect(results[0]!.hasChanged).toBe(true)
 
-    const updatedContent = await fsp.readFile(path.join(root, 'pages', 'home', 'project.en.txt'), 'utf-8')
+    const updatedContent = await fsp.readFile(
+      path.join(root, 'pages', 'home', 'project.en.txt'),
+      'utf-8',
+    )
     expect(updatedContent).toMatch(/^Text: \[\]$/m)
   })
 
@@ -502,18 +514,28 @@ describe('injectFields', () => {
     await fsp.writeFile(dePath, JSON.stringify(dataset))
     await fsp.writeFile(path.join(out, 'pages', 'home', 'project.en.json'), 'not json')
 
-    await expect(injectFields(root, { out })).rejects.toThrow(/invalid json in .*project\.en\.json/i)
-    const deContent = await fsp.readFile(path.join(root, 'pages', 'home', 'project.de.txt'), 'utf-8')
+    await expect(injectFields(root, { out })).rejects.toThrow(
+      /invalid json in .*project\.en\.json/i,
+    )
+    const deContent = await fsp.readFile(
+      path.join(root, 'pages', 'home', 'project.de.txt'),
+      'utf-8',
+    )
     expect(deContent).not.toContain('<p>Edited</p>')
   })
 
-  it.each(['null', '["a"]'])('aborts when a dataset holds %s instead of an object', async (json) => {
-    const { root, out } = workspace
-    await fsp.mkdir(path.join(out, 'pages', 'home'), { recursive: true })
-    await fsp.writeFile(path.join(out, 'pages', 'home', 'project.en.json'), json)
+  it.each(['null', '["a"]'])(
+    'aborts when a dataset holds %s instead of an object',
+    async (json) => {
+      const { root, out } = workspace
+      await fsp.mkdir(path.join(out, 'pages', 'home'), { recursive: true })
+      await fsp.writeFile(path.join(out, 'pages', 'home', 'project.en.json'), json)
 
-    await expect(injectFields(root, { out })).rejects.toThrow(/Not a JSON object keyed by field name: .*project\.en\.json/)
-  })
+      await expect(injectFields(root, { out })).rejects.toThrow(
+        /Not a JSON object keyed by field name: .*project\.en\.json/,
+      )
+    },
+  )
 
   it('aborts without writing when an edited value is no longer blocks or layout', async () => {
     const { root, out } = workspace
@@ -526,14 +548,17 @@ describe('injectFields', () => {
     await fsp.writeFile(
       path.join(out, 'pages', 'home', 'project.en.json'),
       JSON.stringify({
-        Text: [
-          { foo: 1 },
-        ],
+        Text: [{ foo: 1 }],
       }),
     )
 
-    await expect(injectFields(root, { out })).rejects.toThrow(/unsupported value in .*project\.en\.json.*Text/i)
-    const deContent = await fsp.readFile(path.join(root, 'pages', 'home', 'project.de.txt'), 'utf-8')
+    await expect(injectFields(root, { out })).rejects.toThrow(
+      /unsupported value in .*project\.en\.json.*Text/i,
+    )
+    const deContent = await fsp.readFile(
+      path.join(root, 'pages', 'home', 'project.de.txt'),
+      'utf-8',
+    )
     expect(deContent).not.toContain('<p>Edited</p>')
   })
 
@@ -549,22 +574,27 @@ describe('injectFields', () => {
 
     // ...alongside a stale dataset whose content file does not exist.
     await fsp.mkdir(path.join(out, 'pages', 'ghost'), { recursive: true })
-    await fsp.writeFile(path.join(out, 'pages', 'ghost', 'project.en.json'), JSON.stringify({ Text: [] }))
+    await fsp.writeFile(
+      path.join(out, 'pages', 'ghost', 'project.en.json'),
+      JSON.stringify({ Text: [] }),
+    )
 
     const txtPath = path.join(root, 'pages', 'home', 'project.en.txt')
     const before = await fsp.readFile(txtPath, 'utf-8')
 
-    await expect(injectFields(root, {
-      out,
-      langs: ['en'],
-    })).rejects.toThrow(/no content file/i)
+    await expect(
+      injectFields(root, {
+        out,
+        langs: ['en'],
+      }),
+    ).rejects.toThrow(/no content file/i)
     // Atomic: the valid page is left untouched despite its pending edit.
     expect(await fsp.readFile(txtPath, 'utf-8')).toBe(before)
   })
 })
 
 describe('round-trip fidelity', () => {
-  let workspace: { root: string, out: string }
+  let workspace: { root: string; out: string }
   let fixture: string
   const pagePath = path.join('pages', 'example', 'page.txt')
 
@@ -598,7 +628,7 @@ describe('round-trip fidelity', () => {
 })
 
 describe('hostile fixture (corpus-derived edge cases)', () => {
-  let workspace: { root: string, out: string }
+  let workspace: { root: string; out: string }
   let fixture: string
   const pagePath = path.join('pages', 'hostile', 'default.txt')
 
@@ -645,7 +675,7 @@ describe('hostile fixture (corpus-derived edge cases)', () => {
 })
 
 describe('whole tree (all fields)', () => {
-  let workspace: { root: string, out: string }
+  let workspace: { root: string; out: string }
   let fixture: string
   const pagePath = path.join('pages', 'example', 'page.txt')
   const datasetPath = path.join('pages', 'example', 'page.json')
@@ -669,15 +699,7 @@ describe('whole tree (all fields)', () => {
     const { root, out } = workspace
     const { results } = await extractFields(root, { out, all: true })
 
-    expect(results[0]!.fields).toEqual([
-      'Title',
-      'Text',
-      'Body',
-      'Links',
-      'Meta',
-      'Empty',
-      'Uuid',
-    ])
+    expect(results[0]!.fields).toEqual(['Title', 'Text', 'Body', 'Links', 'Meta', 'Empty', 'Uuid'])
 
     const dataset = await readDataset(out)
     expect(Array.isArray(dataset.Text)).toBe(true)
@@ -750,7 +772,10 @@ describe('whole tree (all fields)', () => {
     const { root, out } = workspace
     const dupPath = path.join('pages', 'dup', 'page.txt')
     await fsp.mkdir(path.dirname(path.join(root, dupPath)), { recursive: true })
-    await fsp.writeFile(path.join(root, dupPath), 'Title: One\n\n----\n\nTitle: Two\n\n----\n\nUuid: d\n')
+    await fsp.writeFile(
+      path.join(root, dupPath),
+      'Title: One\n\n----\n\nTitle: Two\n\n----\n\nUuid: d\n',
+    )
 
     await extractFields(root, { out, all: true })
 
@@ -764,7 +789,10 @@ describe('whole tree (all fields)', () => {
     const { root, out } = workspace
     const dupPath = path.join('pages', 'dup2', 'page.txt')
     await fsp.mkdir(path.dirname(path.join(root, dupPath)), { recursive: true })
-    await fsp.writeFile(path.join(root, dupPath), 'Title: One\n\n----\n\nTitle: Two\n\n----\n\nUuid: keep\n')
+    await fsp.writeFile(
+      path.join(root, dupPath),
+      'Title: One\n\n----\n\nTitle: Two\n\n----\n\nUuid: keep\n',
+    )
 
     await extractFields(root, { out, all: true })
 
@@ -773,7 +801,7 @@ describe('whole tree (all fields)', () => {
     await fsp.writeFile(dupDataset, JSON.stringify({ Uuid: 'edited' }))
 
     const results = await injectFields(root, { out })
-    expect(results.find(result => result.target.includes('dup2'))?.fields).toEqual(['Uuid'])
+    expect(results.find((result) => result.target.includes('dup2'))?.fields).toEqual(['Uuid'])
 
     const content = await fsp.readFile(path.join(root, dupPath), 'utf-8')
     expect(content).toContain('Uuid: edited')
@@ -786,7 +814,10 @@ describe('whole tree (all fields)', () => {
     const dupPath = path.join('pages', 'slug', 'page.txt')
     await fsp.mkdir(path.dirname(path.join(root, dupPath)), { recursive: true })
     // Hero-image and Hero_image are one last-wins field to Kirby, two lines on disk.
-    await fsp.writeFile(path.join(root, dupPath), 'Hero-image: a\n\n----\n\nHero_image: b\n\n----\n\nUuid: s\n')
+    await fsp.writeFile(
+      path.join(root, dupPath),
+      'Hero-image: a\n\n----\n\nHero_image: b\n\n----\n\nUuid: s\n',
+    )
 
     await extractFields(root, { out, all: true })
 
@@ -803,13 +834,7 @@ describe('whole tree (all fields)', () => {
       all: true,
       ignore: ['uuid', 'empty'],
     })
-    expect(results[0]!.fields).toEqual([
-      'Title',
-      'Text',
-      'Body',
-      'Links',
-      'Meta',
-    ])
+    expect(results[0]!.fields).toEqual(['Title', 'Text', 'Body', 'Links', 'Meta'])
 
     // Re-extract everything, then edit both Title and Uuid, but ignore Uuid on inject.
     await extractFields(root, { out, all: true })

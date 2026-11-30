@@ -17,7 +17,7 @@ function color(style: Parameters<typeof styleText>[0], text: string): string {
 const sharedArgs = {
   dir: {
     type: 'positional',
-    description: `Kirby content root (default: auto-detect ${CONTENT_ROOT_CANDIDATES.map(dir => `./${dir}`).join(' or ')})`,
+    description: `Kirby content root (default: auto-detect ${CONTENT_ROOT_CANDIDATES.map((dir) => `./${dir}`).join(' or ')})`,
     required: false,
   },
   out: {
@@ -119,13 +119,13 @@ export const mainCommand: CommandDef = defineCommand({
 })
 
 function parseList(value: string | undefined): string[] | undefined {
-  if (!value)
-    return undefined
+  if (!value) return undefined
 
-  const items = value.split(',').map(part => part.trim()).filter(Boolean)
-  return items.length > 0
-    ? items
-    : undefined
+  const items = value
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  return items.length > 0 ? items : undefined
 }
 
 function header(): void {
@@ -137,9 +137,7 @@ function printTree(rows: [string, string][]): void {
   const width = Math.max(...rows.map(([label]) => label.length))
 
   for (const [i, [label, detail]] of rows.entries()) {
-    const branch = i === rows.length - 1
-      ? '└─'
-      : '├─'
+    const branch = i === rows.length - 1 ? '└─' : '├─'
     const padding = ' '.repeat(width - label.length + 2)
     process.stderr.write(`  ${color('dim', branch)} ${color('cyan', label)}${padding}${detail}\n`)
   }
@@ -155,15 +153,11 @@ function reportExtract(report: ExtractReport, out: string, all: boolean): void {
   }
 
   if (results.length > 0) {
-    printTree(results.map(result => [
-      result.output,
-      result.fields.join(color('dim', ', ')),
-    ]))
+    printTree(results.map((result) => [result.output, result.fields.join(color('dim', ', '))]))
     log.blankLine()
   }
 
-  for (const datasetPath of cleanedDatasets)
-    log.warn(`Removed stale dataset: ${datasetPath}`)
+  for (const datasetPath of cleanedDatasets) log.warn(`Removed stale dataset: ${datasetPath}`)
 
   const total = results.reduce((sum, result) => sum + result.fields.length, 0)
   const target = path.relative(process.cwd(), path.resolve(out)) || '.'
@@ -173,9 +167,9 @@ function reportExtract(report: ExtractReport, out: string, all: boolean): void {
 function reportInject(results: InjectResult[], dryRun: boolean): void {
   header()
 
-  const changedFiles = results.filter(result => result.hasChanged)
-  const skippedFields = results.flatMap(result =>
-    result.skippedFields.map(name => `${result.target} ${color('dim', '→')} ${name}`),
+  const changedFiles = results.filter((result) => result.hasChanged)
+  const skippedFields = results.flatMap((result) =>
+    result.skippedFields.map((name) => `${result.target} ${color('dim', '→')} ${name}`),
   )
 
   if (changedFiles.length === 0 && skippedFields.length === 0) {
@@ -184,15 +178,11 @@ function reportInject(results: InjectResult[], dryRun: boolean): void {
   }
 
   if (changedFiles.length > 0) {
-    printTree(changedFiles.map(result => [
-      result.target,
-      result.fields.join(color('dim', ', ')),
-    ]))
+    printTree(changedFiles.map((result) => [result.target, result.fields.join(color('dim', ', '))]))
     log.blankLine()
   }
 
-  for (const item of skippedFields)
-    log.warn(`Skipped (no such field in the content file): ${item}`)
+  for (const item of skippedFields) log.warn(`Skipped (no such field in the content file): ${item}`)
 
   const total = changedFiles.reduce((sum, result) => sum + result.fields.length, 0)
   const verb = dryRun ? 'Would inject' : 'Injected'
